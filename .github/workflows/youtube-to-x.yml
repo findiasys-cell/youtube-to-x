@@ -2,7 +2,7 @@ name: YouTube to iPhone
 
 on:
   schedule:
-    # 15分おきに起動し、config.json の間隔設定に従って実チェックします。
+    # 15分おきに起動します。起動したジョブは開始時刻に関係なく確認します。
     - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:

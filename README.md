@@ -1,59 +1,21 @@
-# YouTube → X 自動通知（config.json設定版）
+# YouTube → iPhone 通知
 
-設定変更を `config.json` にまとめた版です。
+新着動画やライブ開始を iPhone に通知します。通知から X の投稿画面を開けますが、自動投稿は行いません。
 
-## 普段変更するファイル
+## 確認間隔
 
-`config.json` だけを編集します。
+定期確認の設定は `.github/workflows/youtube-to-x.yml` の `schedule` で管理します。現在の cron は `*/15 * * * *` です。GitHub Actions の起動が遅れても、起動したジョブは時刻だけを理由に確認をスキップしません。GitHub 側の混雑で予定どおり起動しない場合があるため、15分以内の通知を保証するものではありません。
 
-```json
-{
-  "check_interval_minutes": 10,
-  "normal_post_template": "🎮 新しい動画を公開しました！\n\n{title}\n\n▶ YouTube\n{url}",
-  "live_post_template": "🔴 ライブ配信を開始しました！\n\n{title}\n\n▶ YouTube Live\n{url}",
-  "hashtags": "#信長の野望 #ゲーム実況"
-}
-```
+手動の「Run workflow」で通常の確認を行えます。`test_notification: true` は YouTube を確認せず、実際に iPhone へテスト通知を送るモードです。
 
-### check_interval_minutes
-`5 / 10 / 15 / 20 / 30 / 60` のいずれか。
+## 通知の設定
 
-GitHub Actions自体は5分ごとに起動し、config.json の設定に該当する回だけYouTubeを確認します。
-手動の「Run workflow」は間隔に関係なく必ず確認します。
+`config.json` で `normal_post_template`、`live_post_template`、`hashtags`、各通知のタイトルを編集できます。テンプレートには `{title}` と `{url}` を残してください。
 
-### normal_post_template
-通常動画のX投稿文。`{title}` と `{url}` は残してください。
+GitHub Repository secrets は `YOUTUBE_API_KEY`、`YOUTUBE_CHANNEL_ID`、`NTFY_TOPIC` を使用します。
 
-### live_post_template
-ライブ開始時のX投稿文。`{title}` と `{url}` は残してください。
+## 通知履歴とテスト
 
-### hashtags
-投稿末尾につけるハッシュタグ。不要なら空文字 `""` にします。
+既存の `state.json` は上書きしないでください。通知済みの履歴を保持します。
 
-## APIキーなど
-機密情報は config.json に入れません。引き続き GitHub Repository secrets で管理します。
-
-- YOUTUBE_API_KEY
-- YOUTUBE_CHANNEL_ID
-- X_API_KEY
-- X_API_SECRET
-- X_ACCESS_TOKEN
-- X_ACCESS_TOKEN_SECRET
-
-## GitHub上で設定変更する方法
-
-Code → `config.json` → 鉛筆アイコン → 値を変更 → Commit changes
-
-通常の設定変更では `main.py`、`state.json`、`.github/workflows/youtube-to-x.yml` を触る必要はありません。
-
-## 既存リポジトリへの更新
-
-このZIPの中身を既存の `youtube-to-x` リポジトリへ上書きしてください。
-特に以下を更新・追加します。
-
-- `main.py`（更新）
-- `.github/workflows/youtube-to-x.yml`（更新）
-- `config.json`（新規）
-- `README.md`（更新）
-
-`state.json` は現在運用中のものを残すのが安全です。既存の通知済み履歴を消さないため、運用中リポジトリの `state.json` は上書きしないでください。
+`python -m unittest discover -s tests -v` で回帰テストを実行できます。外部通信と実通知は行わず、一時ファイルだけを使います。

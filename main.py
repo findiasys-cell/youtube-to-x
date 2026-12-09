@@ -2,7 +2,6 @@ import json
 import os
 import sys
 from pathlib import Path
-from datetime import datetime, timezone
 from urllib.parse import urlencode
 
 import requests
@@ -22,7 +21,6 @@ def require(name: str) -> str:
 
 def load_config():
     defaults = {
-        "check_interval_minutes": 10,
         "normal_post_template": "🎮 新しい動画を公開しました！\n\n{title}\n\n▶ YouTube\n{url}",
         "live_post_template": "🔴 ライブ配信を開始しました！\n\n{title}\n\n▶ YouTube Live\n{url}",
         "hashtags": "",
@@ -35,24 +33,7 @@ def load_config():
     data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
     defaults.update(data)
 
-    interval = int(defaults["check_interval_minutes"])
-    if interval not in (5, 10, 15, 20, 30, 60):
-        raise RuntimeError(
-            "check_interval_minutes must be one of: 5, 10, 15, 20, 30, 60"
-        )
-    defaults["check_interval_minutes"] = interval
     return defaults
-
-
-def scheduled_time_to_check(interval_minutes: int) -> bool:
-    if os.getenv("GITHUB_EVENT_NAME", "") == "workflow_dispatch":
-        return True
-
-    now = datetime.now(timezone.utc)
-    minute_of_hour = now.minute
-    if interval_minutes == 60:
-        return minute_of_hour < 5
-    return minute_of_hour % interval_minutes < 5
 
 
 def load_state():
@@ -263,13 +244,6 @@ def main():
 
     channel_id = require("YOUTUBE_CHANNEL_ID")
     youtube_api_key = require("YOUTUBE_API_KEY")
-
-    if not scheduled_time_to_check(config["check_interval_minutes"]):
-        print(
-            f"Skip: configured interval is "
-            f"{config['check_interval_minutes']} minutes."
-        )
-        return 0
 
     videos = fetch_recent_videos(channel_id, youtube_api_key)
     if not videos:
